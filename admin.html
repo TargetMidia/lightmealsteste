@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Light Meals — Área da equipe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --red-brand:#BD1E2D; --red-deep:#991825; --red-soft:#FBEAEB;
+    --green:#2E9E5B; --green-soft:#E6F4EC;
+    --bg:#F6F1EE; --surface:#FFFFFF; --cream:#FCF6F2;
+    --ink:#231414; --ink-muted:#7A6E6E; --border:#EBE2DD; --warning:#E08A00;
+    --radius:16px; --shadow:0 8px 26px rgba(40,15,15,.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,.serif{font-family:'Fraunces',Georgia,serif}
+  button{font-family:inherit}
+  .hidden{display:none!important}
+
+  /* ---- Login ---- */
+  #login{position:fixed;inset:0;background:var(--red-brand);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .login-card{background:#fff;border-radius:22px;padding:38px 32px;width:min(380px,100%);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .login-card img{height:60px;margin-bottom:8px}
+  .login-card h2{font-size:22px;margin-bottom:4px}
+  .login-card p{color:var(--ink-muted);font-size:14px;margin-bottom:22px}
+  .login-card input{width:100%;padding:13px;border:1px solid var(--border);border-radius:12px;font-size:15px;margin-bottom:12px;font-family:inherit}
+  .login-card input:focus{outline:none;border-color:var(--red-brand);box-shadow:0 0 0 3px var(--red-soft)}
+  .login-card button{width:100%;background:var(--red-brand);color:#fff;border:none;padding:14px;border-radius:12px;font-weight:700;font-size:15px;cursor:pointer}
+  .login-card .demo{font-size:12px;color:var(--ink-muted);margin-top:14px}
+
+  /* ---- Topbar ---- */
+  header{background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+  .bar{max-width:1080px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .bar img{height:38px}
+  .bar .area{font-weight:600;color:var(--ink-muted);font-size:14px;border-left:1px solid var(--border);padding-left:12px;margin-left:4px}
+  .logout{background:none;border:1px solid var(--border);border-radius:10px;padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer;color:var(--ink-muted)}
+
+  /* ---- Tabs ---- */
+  .tabs{max-width:1080px;margin:22px auto 0;padding:0 22px;display:flex;gap:8px;flex-wrap:wrap}
+  .tab{border:none;background:#fff;border:1px solid var(--border);padding:11px 18px;border-radius:12px;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink-muted);display:flex;align-items:center;gap:8px}
+  .tab.active{background:var(--red-brand);color:#fff;border-color:var(--red-brand)}
+  .tab .pill{background:var(--red-soft);color:var(--red-deep);border-radius:999px;font-size:11px;padding:1px 7px;font-weight:700}
+  .tab.active .pill{background:rgba(255,255,255,.25);color:#fff}
+
+  main{max-width:1080px;margin:18px auto 60px;padding:0 22px}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 16px;flex-wrap:wrap;gap:10px}
+  .panel-head h2{font-size:24px;font-weight:600}
+  .panel-head p{color:var(--ink-muted);font-size:14px}
+  .btn{background:var(--red-brand);color:#fff;border:none;border-radius:12px;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+  .btn:hover{background:var(--red-deep)}
+  .btn.ghost{background:#fff;border:1px solid var(--border);color:var(--ink)}
+  .btn.green{background:var(--green)}
+  .btn.green:hover{filter:brightness(.95)}
+
+  /* ---- Catálogo ---- */
+  .dish-list{display:grid;gap:12px}
+  .dish{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:12px;display:flex;gap:14px;align-items:center;box-shadow:var(--shadow)}
+  .dish .thumb{width:64px;height:64px;border-radius:12px;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden;flex-shrink:0}
+  .dish .thumb img{width:100%;height:100%;object-fit:cover}
+  .dish .d-info{flex:1;min-width:0}
+  .dish .d-info b{font-family:'Fraunces';font-size:17px;font-weight:600}
+  .dish .d-info small{color:var(--ink-muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dish .d-prices{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .pchip{background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:3px 8px;font-size:12px;font-weight:600;color:var(--ink)}
+  .pchip b{color:var(--red-brand);font-family:'Fraunces'}
+  .icon-btn{border:1px solid var(--border);background:#fff;border-radius:10px;width:38px;height:38px;cursor:pointer;font-size:16px}
+  .icon-btn:hover{background:var(--cream)}
+
+  /* ---- Cardápio de hoje ---- */
+  .today-info{background:var(--cream);border:1px dashed var(--border);border-radius:14px;padding:14px 16px;margin-bottom:16px;font-size:14px}
+  .today-info.pub{background:var(--green-soft);border-color:var(--green);color:#1d6b3d;font-weight:600}
+  .menu-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .menu-card.off{opacity:.55}
+  .menu-top{display:flex;gap:14px;align-items:center}
+  .menu-top .thumb{width:54px;height:54px;border-radius:10px;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden;flex-shrink:0}
+  .menu-top .thumb img{width:100%;height:100%;object-fit:cover}
+  .menu-top .m-name{flex:1;min-width:0}
+  .menu-top .m-name b{font-family:'Fraunces';font-size:16px;font-weight:600}
+  .menu-top .m-name small{color:var(--ink-muted);font-size:12.5px}
+  .switch{position:relative;width:46px;height:26px;flex-shrink:0}
+  .switch input{display:none}
+  .switch span{position:absolute;inset:0;background:#D9CFC9;border-radius:999px;transition:.2s;cursor:pointer}
+  .switch span::after{content:"";position:absolute;width:20px;height:20px;background:#fff;border-radius:50%;top:3px;left:3px;transition:.2s}
+  .switch input:checked + span{background:var(--green)}
+  .switch input:checked + span::after{transform:translateX(20px)}
+
+  .sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+  .size-cell{background:var(--cream);border:1px solid var(--border);border-radius:12px;padding:10px}
+  .size-cell.dim{opacity:.5}
+  .size-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .size-head .lbl{font-family:'Fraunces';font-weight:700;font-size:16px}
+  .size-head .lbl small{font-family:'Plus Jakarta Sans';font-weight:600;color:var(--ink-muted);font-size:11px;display:block}
+  .chk{width:20px;height:20px;accent-color:var(--green);cursor:pointer}
+  .size-cell .mini{margin-bottom:7px}
+  .size-cell .mini:last-child{margin-bottom:0}
+  .size-cell label{font-size:11px;color:var(--ink-muted);font-weight:600;display:block;margin-bottom:2px}
+  .size-cell input{width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:9px;font-family:inherit;font-size:14px;background:#fff}
+  .size-cell input:focus{outline:none;border-color:var(--red-brand);box-shadow:0 0 0 3px var(--red-soft)}
+  .size-cell input:disabled{background:#F0EAE6;color:#B3A7A2}
+
+  .publish-bar{position:sticky;bottom:16px;background:#fff;border:1px solid var(--border);box-shadow:0 -4px 20px rgba(40,15,15,.08);border-radius:16px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;margin-top:18px;gap:12px;flex-wrap:wrap}
+
+  /* ---- Pedidos ---- */
+  .order{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .order .o-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .order .o-num{font-family:'Fraunces';font-weight:700;font-size:16px}
+  .order .tag{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
+  .tag.retirada{background:var(--green-soft);color:#1d6b3d}
+  .tag.entrega{background:var(--red-soft);color:var(--red-deep)}
+  .order .o-items{margin-top:8px;font-size:14px;color:var(--ink-muted)}
+  .order .o-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+  .order .o-total{font-family:'Fraunces';font-weight:700;color:var(--red-brand)}
+
+  /* ---- Clientes ---- */
+  .client{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:15px 16px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .client .c-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .client .c-name{font-family:'Fraunces';font-weight:700;font-size:18px}
+  .client .c-badge{background:var(--green-soft);color:#1d6b3d;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+  .client .c-line{margin-top:6px;font-size:14px;color:var(--ink)}
+  .client .c-addr{margin-top:10px;background:var(--cream);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:13.5px}
+  .client .c-addr b{display:block;color:var(--ink-muted);font-size:12px;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+  .client .c-addr div{margin-top:3px}
+  .client .c-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;color:var(--ink-muted)}
+  .client .c-foot b{color:var(--red-brand);font-family:'Fraunces'}
+  .addr-row{display:flex;gap:8px;margin-bottom:8px}
+  .addr-row input{flex:1;padding:11px 12px;border:1px solid var(--border);border-radius:12px;font-family:inherit;font-size:14px;background:#fff}
+  .addr-row input:focus{outline:none;border-color:var(--red-brand);box-shadow:0 0 0 3px var(--red-soft)}
+
+  .empty{text-align:center;color:var(--ink-muted);padding:50px 20px;background:#fff;border:1px dashed var(--border);border-radius:var(--radius)}
+  .empty .big{font-size:46px;margin-bottom:10px}
+
+  /* ---- Modal ---- */
+  .overlay{position:fixed;inset:0;background:rgba(35,20,20,.5);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;pointer-events:none;transition:.2s}
+  .overlay.open{opacity:1;pointer-events:auto}
+  .modal{background:var(--bg);border-radius:20px;width:min(460px,100%);max-height:92vh;overflow-y:auto}
+  .modal-head{padding:18px 22px;background:#fff;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;border-radius:20px 20px 0 0;position:sticky;top:0}
+  .modal-head h3{font-size:20px}
+  .modal-body{padding:20px 22px}
+  .field{margin-bottom:15px}
+  .field label{font-size:13px;font-weight:600;display:block;margin-bottom:6px}
+  .field input,.field textarea{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:12px;font-family:inherit;font-size:15px;background:#fff}
+  .field input:focus,.field textarea:focus{outline:none;border-color:var(--red-brand);box-shadow:0 0 0 3px var(--red-soft)}
+  .price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .price-grid .pg{text-align:center}
+  .price-grid .pg b{font-family:'Fraunces';font-size:16px}
+  .price-grid input{text-align:center}
+  .photo-pick{display:flex;gap:14px;align-items:center}
+  .photo-prev{width:80px;height:80px;border-radius:14px;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:34px;overflow:hidden;flex-shrink:0;border:1px solid var(--border)}
+  .photo-prev img{width:100%;height:100%;object-fit:cover}
+  .close{border:none;background:none;font-size:26px;cursor:pointer;color:var(--ink-muted)}
+</style>
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <div id="login">
+    <div class="login-card">
+      <img src="assets/logo-red.png" alt="Light Meals" onerror="this.style.display='none'">
+      <h2>Área da equipe</h2>
+      <p>Entre para gerenciar o cardápio do dia</p>
+      <input id="usr" placeholder="Login" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('pwd').focus()" />
+      <input id="pwd" type="password" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()" />
+      <button onclick="entrar()">Entrar</button>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="hidden">
+    <header>
+      <div class="bar">
+        <div style="display:flex;align-items:center;gap:10px">
+          <img src="assets/logo-red.png" alt="Light Meals" onerror="this.style.display='none'">
+          <span class="area">Área da equipe</span>
+        </div>
+        <button class="logout" onclick="sair()">Sair</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="hoje" onclick="goTab('hoje')">🗓️ Cardápio de hoje</button>
+      <button class="tab" data-tab="catalogo" onclick="goTab('catalogo')">🍽️ Catálogo de pratos</button>
+      <button class="tab" data-tab="pedidos" onclick="goTab('pedidos')">🛒 Pedidos <span class="pill" id="ordCount">0</span></button>
+      <button class="tab" data-tab="clientes" onclick="goTab('clientes')">👥 Clientes <span class="pill" id="cliCount">0</span></button>
+    </div>
+
+    <main>
+      <!-- HOJE -->
+      <section id="tab-hoje">
+        <div class="panel-head">
+          <div><h2>Cardápio de hoje</h2><p id="hojeDate"></p></div>
+          <button class="btn ghost" onclick="duplicarOntem()">📋 Duplicar último cardápio</button>
+        </div>
+        <div id="todayStatus"></div>
+        <div id="menuBuilder"></div>
+        <div class="publish-bar">
+          <div><b id="menuSummary">0 pratos</b> <span style="color:var(--ink-muted);font-size:13px">no cardápio de hoje</span></div>
+          <button class="btn green" onclick="publicar()">✓ Publicar cardápio</button>
+        </div>
+      </section>
+
+      <!-- CATÁLOGO -->
+      <section id="tab-catalogo" class="hidden">
+        <div class="panel-head">
+          <div><h2>Catálogo de pratos</h2><p>Todos os pratos que a Light Meals oferece, com preços por tamanho</p></div>
+          <button class="btn" onclick="abrirPrato()">＋ Novo prato</button>
+        </div>
+        <div class="dish-list" id="dishList"></div>
+      </section>
+
+      <!-- PEDIDOS -->
+      <section id="tab-pedidos" class="hidden">
+        <div class="panel-head">
+          <div><h2>Pedidos</h2><p>Pedidos recebidos pela vitrine</p></div>
+          <button class="btn ghost" onclick="limparPedidos()">Limpar lista</button>
+        </div>
+        <div id="orderList"></div>
+      </section>
+
+      <!-- CLIENTES -->
+      <section id="tab-clientes" class="hidden">
+        <div class="panel-head">
+          <div><h2>Clientes</h2><p>Cadastrados automaticamente a cada pedido, com endereços de entrega</p></div>
+          <button class="btn ghost" onclick="limparClientes()">Limpar lista</button>
+        </div>
+        <div id="clientList"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL PRATO -->
+  <div class="overlay" id="prModal">
+    <div class="modal">
+      <div class="modal-head"><h3 id="prTitle">Novo prato</h3><button class="close" onclick="fecharPrato()">×</button></div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Foto do prato</label>
+          <div class="photo-pick">
+            <div class="photo-prev" id="prPrev">🍽️</div>
+            <div>
+              <input type="file" id="prFile" accept="image/*" style="font-size:13px" onchange="lerFoto(event)" />
+              <p style="font-size:12px;color:var(--ink-muted);margin-top:6px">JPG ou PNG. Fica melhor com luz natural 📸</p>
+            </div>
+          </div>
+        </div>
+        <div class="field"><label>Nome do prato</label><input id="prNome" placeholder="Ex: Frango grelhado + legumes" /></div>
+        <div class="field"><label>Descrição</label><textarea id="prDesc" rows="2" placeholder="Ingredientes principais..."></textarea></div>
+        <div class="field">
+          <label>Preço por tamanho (R$)</label>
+          <div class="price-grid">
+            <div class="pg"><b>P</b><input id="prP" type="number" step="0.10" placeholder="0,00" /></div>
+            <div class="pg"><b>M</b><input id="prM" type="number" step="0.10" placeholder="0,00" /></div>
+            <div class="pg"><b>G</b><input id="prG" type="number" step="0.10" placeholder="0,00" /></div>
+          </div>
+        </div>
+        <button class="btn" style="width:100%" onclick="salvarPrato()">Salvar prato</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CLIENTE -->
+  <div class="overlay" id="clModal">
+    <div class="modal">
+      <div class="modal-head"><h3>Editar cliente</h3><button class="close" onclick="fecharCliente()">×</button></div>
+      <div class="modal-body">
+        <div class="field"><label>Nome</label><input id="clNome" placeholder="Nome do cliente" /></div>
+        <div class="field"><label>WhatsApp principal</label><input id="clFone" placeholder="(00) 00000-0000" /></div>
+        <div class="field"><label>Telefone alternativo (opcional)</label><input id="clFone2" placeholder="Outro número de contato" /></div>
+        <div class="field">
+          <label>Endereços de entrega</label>
+          <div id="clEnderecos"></div>
+          <button type="button" class="btn ghost" style="margin-top:8px" onclick="addEndereco()">＋ Adicionar endereço</button>
+        </div>
+        <div class="field"><label>Observações</label><textarea id="clObs" rows="3" placeholder="Preferências, restrições, ponto de referência..."></textarea></div>
+        <button class="btn" style="width:100%" onclick="salvarCliente()">Salvar cliente</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const USER="Lightmealsequipe";
+  const PWD="lightmeals2026";
+  const SIZES=["P","M","G"];
+  const brl=v=>"R$ "+Number(v||0).toFixed(2).replace(".",",");
+  const todayKey=()=>new Date().toISOString().slice(0,10);
+  const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
+  const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+
+  // normaliza prato antigo (preco único) -> precos por tamanho
+  function normDish(d){
+    if(!d.precos){ const base=d.preco||0; d.precos={P:base,M:base,G:base}; }
+    return d;
+  }
+  function getCatalog(){ return load("lm_catalog",[]).map(normDish); }
+
+  function seed(){
+    if(!localStorage.getItem("lm_catalog")){
+      save("lm_catalog",[
+        {id:1,nome:"Frango grelhado + legumes",desc:"Peito grelhado, legumes no vapor e arroz integral.",emoji:"🍗",img:null,precos:{P:22.9,M:28.9,G:34.9}},
+        {id:2,nome:"Salmão & purê de mandioquinha",desc:"Salmão ao molho de ervas com purê rústico.",emoji:"🐟",img:null,precos:{P:29.9,M:36.9,G:42.9}},
+        {id:3,nome:"Bowl colorido",desc:"Grão-de-bico, quinoa, abacate e folhas frescas.",emoji:"🥗",img:null,precos:{P:21.9,M:26.9,G:31.9}},
+        {id:4,nome:"Omelete de forno",desc:"Ovos, espinafre, tomate e queijo magro.",emoji:"🍳",img:null,precos:{P:18.9,M:22.9,G:27.9}},
+      ]);
+    }
+  }
+  seed();
+
+  // migração: descarta cardápio do dia em formato antigo (sem tamanhos)
+  (function migrate(){
+    const t=load("lm_today",null);
+    if(t && t.itens && t.itens.some(i=>!i.sizes)) localStorage.removeItem("lm_today");
+    const last=load("lm_last_menu",null);
+    if(last && last.some(i=>!i.sizes)) localStorage.removeItem("lm_last_menu");
+  })();
+
+  // ---------- login ----------
+  function entrar(){
+    const u=(document.getElementById("usr").value||"").trim();
+    const p=document.getElementById("pwd").value||"";
+    if(u.toLowerCase()===USER.toLowerCase() && p===PWD){
+      sessionStorage.setItem("lm_auth","1");
+      document.getElementById("login").classList.add("hidden");
+      document.getElementById("app").classList.remove("hidden");
+      initApp();
+    } else alert("Login ou senha incorretos.");
+  }
+  function sair(){ sessionStorage.removeItem("lm_auth"); location.reload(); }
+  if(sessionStorage.getItem("lm_auth")==="1"){
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+  }
+
+  // ---------- tabs ----------
+  function goTab(t){
+    document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
+    ["hoje","catalogo","pedidos","clientes"].forEach(s=>document.getElementById("tab-"+s).classList.toggle("hidden",s!==t));
+    if(t==="pedidos") renderOrders();
+    if(t==="clientes") renderClients();
+  }
+
+  // ---------- catálogo ----------
+  let editId=null, tmpImg=null;
+  function renderCatalog(){
+    const cat=getCatalog();
+    const el=document.getElementById("dishList");
+    if(!cat.length){ el.innerHTML=`<div class="empty"><div class="big">🍽️</div>Nenhum prato no catálogo ainda.<br>Clique em “Novo prato”.</div>`; return; }
+    el.innerHTML=cat.map(d=>`<div class="dish">
+      <div class="thumb">${d.img?`<img src="${d.img}">`:(d.emoji||"🍽️")}</div>
+      <div class="d-info"><b>${d.nome}</b><small>${d.desc||""}</small></div>
+      <div class="d-prices">
+        <span class="pchip">P <b>${brl(d.precos.P)}</b></span>
+        <span class="pchip">M <b>${brl(d.precos.M)}</b></span>
+        <span class="pchip">G <b>${brl(d.precos.G)}</b></span>
+      </div>
+      <button class="icon-btn" title="Editar" onclick="abrirPrato(${d.id})">✏️</button>
+      <button class="icon-btn" title="Excluir" onclick="excluirPrato(${d.id})">🗑️</button>
+    </div>`).join("");
+  }
+  function abrirPrato(id){
+    editId=id??null; tmpImg=null;
+    const d=id?getCatalog().find(x=>x.id===id):null;
+    document.getElementById("prTitle").textContent=d?"Editar prato":"Novo prato";
+    document.getElementById("prNome").value=d?.nome||"";
+    document.getElementById("prDesc").value=d?.desc||"";
+    document.getElementById("prP").value=d?.precos?.P||"";
+    document.getElementById("prM").value=d?.precos?.M||"";
+    document.getElementById("prG").value=d?.precos?.G||"";
+    document.getElementById("prFile").value="";
+    document.getElementById("prPrev").innerHTML=d?.img?`<img src="${d.img}">`:(d?.emoji||"🍽️");
+    document.getElementById("prModal").classList.add("open");
+  }
+  function fecharPrato(){ document.getElementById("prModal").classList.remove("open"); }
+  function lerFoto(e){
+    const f=e.target.files[0]; if(!f)return;
+    const r=new FileReader();
+    r.onload=ev=>{ const im=new Image();
+      im.onload=()=>{ const max=700,sc=Math.min(1,max/im.width);
+        const c=document.createElement("canvas"); c.width=im.width*sc; c.height=im.height*sc;
+        c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+        tmpImg=c.toDataURL("image/jpeg",0.82);
+        document.getElementById("prPrev").innerHTML=`<img src="${tmpImg}">`;
+      }; im.src=ev.target.result; };
+    r.readAsDataURL(f);
+  }
+  function salvarPrato(){
+    const nome=document.getElementById("prNome").value.trim();
+    const P=parseFloat(document.getElementById("prP").value);
+    const M=parseFloat(document.getElementById("prM").value);
+    const G=parseFloat(document.getElementById("prG").value);
+    if(!nome||isNaN(P)||isNaN(M)||isNaN(G)){ alert("Preencha o nome e os 3 preços (P, M e G)."); return; }
+    const desc=document.getElementById("prDesc").value.trim();
+    let cat=getCatalog();
+    if(editId){
+      cat=cat.map(d=>d.id===editId?{...d,nome,desc,precos:{P,M,G},img:tmpImg??d.img}:d);
+    } else {
+      cat.push({id:Date.now(),nome,desc,emoji:"🍽️",img:tmpImg,precos:{P,M,G}});
+    }
+    save("lm_catalog",cat);
+    fecharPrato(); renderCatalog(); renderMenuBuilder();
+  }
+  function excluirPrato(id){
+    if(!confirm("Excluir este prato do catálogo?"))return;
+    save("lm_catalog",getCatalog().filter(d=>d.id!==id));
+    renderCatalog(); renderMenuBuilder();
+  }
+
+  // ---------- cardápio de hoje ----------
+  // estrutura: lm_today = {data, publicado, itens:[{dishId, sizes:{P:{preco,estoque}, M:{...}, G:{...}}}]}
+  function getToday(){ return load("lm_today",{data:todayKey(),publicado:false,itens:[]}); }
+  function findItem(today,id){ return today.itens.find(i=>i.dishId===id); }
+
+  function renderMenuBuilder(){
+    const cat=getCatalog(), today=getToday();
+    document.getElementById("hojeDate").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+    const st=document.getElementById("todayStatus");
+    const pub=today.publicado && today.data===todayKey() && today.itens.length;
+    st.innerHTML= pub
+      ? `<div class="today-info pub">✅ Cardápio de hoje publicado e visível na vitrine (${today.itens.length} pratos).</div>`
+      : `<div class="today-info">📌 Monte o cardápio: ligue os pratos, escolha os tamanhos (P/M/G) com quantidade e preço, depois <b>Publicar</b>.</div>`;
+
+    const el=document.getElementById("menuBuilder");
+    if(!cat.length){ el.innerHTML=`<div class="empty"><div class="big">🍽️</div>Cadastre pratos no catálogo primeiro.</div>`; updateSummary(); return; }
+
+    el.innerHTML=cat.map(d=>{
+      const it=findItem(today,d.id); const on=!!it;
+      const sizesHTML=SIZES.map(S=>{
+        const sz=it?.sizes?.[S]; const active=!!sz;
+        return `<div class="size-cell ${active?'':'dim'}" id="sc-${d.id}-${S}">
+          <div class="size-head">
+            <div class="lbl">${S}<small>tamanho</small></div>
+            <input type="checkbox" class="chk" ${active?'checked':''} ${on?'':'disabled'} onchange="toggleSize(${d.id},'${S}',this.checked)">
+          </div>
+          <div class="mini"><label>Quantidade</label>
+            <input type="number" min="0" value="${sz?.estoque??10}" ${active?'':'disabled'} onchange="setSize(${d.id},'${S}','estoque',this.value)"></div>
+          <div class="mini"><label>Preço</label>
+            <input type="number" step="0.10" value="${(sz?.preco??d.precos[S]).toFixed(2)}" ${active?'':'disabled'} onchange="setSize(${d.id},'${S}','preco',this.value)"></div>
+        </div>`;
+      }).join("");
+      return `<div class="menu-card ${on?'':'off'}">
+        <div class="menu-top">
+          <label class="switch"><input type="checkbox" ${on?'checked':''} onchange="toggleDish(${d.id},this.checked)"><span></span></label>
+          <div class="thumb">${d.img?`<img src="${d.img}">`:(d.emoji||"🍽️")}</div>
+          <div class="m-name"><b>${d.nome}</b><small>${on?'no cardápio de hoje':'fora do cardápio'}</small></div>
+        </div>
+        ${on?`<div class="sizes">${sizesHTML}</div>`:''}
+      </div>`;
+    }).join("");
+    updateSummary();
+  }
+
+  function toggleDish(id,on){
+    const d=getCatalog().find(x=>x.id===id); const today=getToday();
+    if(on){
+      if(!findItem(today,id)){
+        // por padrão ativa os 3 tamanhos com qtd 10 e preço do catálogo
+        const sizes={}; SIZES.forEach(S=>sizes[S]={preco:d.precos[S],estoque:10});
+        today.itens.push({dishId:id,sizes});
+      }
+    } else {
+      today.itens=today.itens.filter(i=>i.dishId!==id);
+    }
+    today.data=todayKey(); save("lm_today",today); renderMenuBuilder();
+  }
+  function toggleSize(id,S,on){
+    const d=getCatalog().find(x=>x.id===id); const today=getToday(); const it=findItem(today,id); if(!it)return;
+    if(on){ it.sizes[S]={preco:d.precos[S],estoque:10}; }
+    else { delete it.sizes[S]; }
+    today.data=todayKey(); save("lm_today",today); renderMenuBuilder();
+  }
+  function setSize(id,S,field,val){
+    const today=getToday(); const it=findItem(today,id); if(!it||!it.sizes[S])return;
+    it.sizes[S][field]= field==="estoque"?parseInt(val||0):parseFloat(val||0);
+    save("lm_today",today);
+  }
+  function updateSummary(){
+    const n=getToday().itens.length;
+    document.getElementById("menuSummary").textContent=`${n} prato${n===1?'':'s'}`;
+  }
+  function publicar(){
+    const today=getToday();
+    if(!today.itens.length){ alert("Selecione ao menos 1 prato para hoje."); return; }
+    // valida: cada prato precisa de ao menos 1 tamanho
+    for(const it of today.itens){ if(!Object.keys(it.sizes||{}).length){ alert("Cada prato precisa de ao menos 1 tamanho ativo."); return; } }
+    save("lm_last_menu",today.itens);
+    today.publicado=true; today.data=todayKey(); save("lm_today",today);
+    renderMenuBuilder();
+    alert("✅ Cardápio publicado! Já está visível na vitrine para os clientes.");
+  }
+  function duplicarOntem(){
+    const last=load("lm_last_menu",null);
+    if(!last||!last.length){ alert("Não há cardápio anterior salvo ainda. Publique um para poder duplicar depois."); return; }
+    const cat=getCatalog();
+    const itens=last.filter(i=>cat.find(d=>d.id===i.dishId)).map(i=>JSON.parse(JSON.stringify(i)));
+    save("lm_today",{data:todayKey(),publicado:false,itens});
+    renderMenuBuilder();
+    alert("📋 Cardápio anterior carregado. Ajuste as quantidades e publique.");
+  }
+
+  // ---------- pedidos ----------
+  function renderOrders(){
+    const orders=load("lm_orders",[]);
+    document.getElementById("ordCount").textContent=orders.length;
+    const el=document.getElementById("orderList");
+    if(!orders.length){ el.innerHTML=`<div class="empty"><div class="big">🛒</div>Nenhum pedido ainda.<br>Os pedidos da vitrine aparecem aqui.</div>`; return; }
+    el.innerHTML=orders.slice().reverse().map(o=>`<div class="order">
+      <div class="o-top">
+        <span class="o-num">Pedido #${o.numero} · ${o.nome}</span>
+        <span class="tag ${o.tipo}">${o.tipo==='entrega'?'🛵 Entrega':'🏠 Retirada'}</span>
+      </div>
+      <div class="o-items">${o.itens.map(i=>`${i.qtd}× ${i.nome} <b>(${i.tamanho})</b>`).join(" · ")}</div>
+      <div class="o-items">${o.tipo==='entrega'?('📍 '+(o.endereco||'')):('🕘 '+(o.horario||''))} · 📱 ${o.fone}</div>
+      <div class="o-foot"><span style="color:var(--ink-muted);font-size:13px">${o.tipo==='entrega'?'+ frete a combinar':''}</span><span class="o-total">${brl(o.total)}</span></div>
+    </div>`).join("");
+  }
+  function limparPedidos(){ if(confirm("Limpar todos os pedidos da lista?")){ save("lm_orders",[]); renderOrders(); } }
+
+  // ---------- clientes ----------
+  function renderClients(){
+    const clients=load("lm_clients",[]).slice().sort((a,b)=>(b.ultimoPedido||0)-(a.ultimoPedido||0));
+    document.getElementById("cliCount").textContent=clients.length;
+    const el=document.getElementById("clientList");
+    if(!clients.length){ el.innerHTML=`<div class="empty"><div class="big">👥</div>Nenhum cliente ainda.<br>Eles são cadastrados sozinhos quando fazem um pedido.</div>`; return; }
+    el.innerHTML=clients.map(c=>{
+      const ult=c.ultimoPedido?new Date(c.ultimoPedido).toLocaleDateString("pt-BR"):"—";
+      const addr=(c.enderecos&&c.enderecos.length)
+        ? `<div class="c-addr"><b>📍 Endereços de entrega</b>${c.enderecos.map(a=>`<div>${a}</div>`).join("")}</div>`
+        : `<div class="c-line" style="color:var(--ink-muted)">🏠 Só retirada (sem endereço cadastrado)</div>`;
+      return `<div class="client">
+        <div class="c-top">
+          <span class="c-name">${c.nome}</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="c-badge">${c.pedidos} pedido${c.pedidos===1?'':'s'}</span>
+            <button class="icon-btn" title="Editar cliente" onclick="editarCliente('${(c.fone||'').replace(/'/g,"\\'")}')">✏️</button>
+          </div>
+        </div>
+        <div class="c-line">📱 ${c.fone}${c.fone2?` · ☎️ ${c.fone2}`:''}</div>
+        ${addr}
+        ${c.obs?`<div class="c-line" style="color:var(--ink-muted)">📝 ${c.obs}</div>`:''}
+        <div class="c-foot"><span>Total gasto: <b>${brl(c.total)}</b></span><span>Último pedido: ${ult}</span></div>
+      </div>`;
+    }).join("");
+  }
+  function limparClientes(){ if(confirm("Limpar toda a lista de clientes? (não apaga os pedidos)")){ save("lm_clients",[]); renderClients(); } }
+
+  // ---------- editar cliente ----------
+  let editCliFone=null, tmpEnderecos=[];
+  function editarCliente(fone){
+    const c=load("lm_clients",[]).find(x=>x.fone===fone); if(!c)return;
+    editCliFone=fone; tmpEnderecos=(c.enderecos||[]).slice();
+    document.getElementById("clNome").value=c.nome||"";
+    document.getElementById("clFone").value=c.fone||"";
+    document.getElementById("clFone2").value=c.fone2||"";
+    document.getElementById("clObs").value=c.obs||"";
+    renderEnderecoRows();
+    document.getElementById("clModal").classList.add("open");
+  }
+  function renderEnderecoRows(){
+    const el=document.getElementById("clEnderecos");
+    el.innerHTML = tmpEnderecos.length
+      ? tmpEnderecos.map((a,i)=>`<div class="addr-row"><input value="${(a||'').replace(/"/g,'&quot;')}" placeholder="Rua, número, bairro, referência"><button type="button" class="icon-btn" title="Remover" onclick="removeEndereco(${i})">🗑️</button></div>`).join("")
+      : `<div style="color:var(--ink-muted);font-size:13px;margin-bottom:4px">Nenhum endereço cadastrado.</div>`;
+  }
+  function addEndereco(){ syncEnderecos(); tmpEnderecos.push(""); renderEnderecoRows(); }
+  function removeEndereco(i){ syncEnderecos(); tmpEnderecos.splice(i,1); renderEnderecoRows(); }
+  function syncEnderecos(){ tmpEnderecos=Array.from(document.querySelectorAll("#clEnderecos .addr-row input")).map(x=>x.value); }
+  function fecharCliente(){ document.getElementById("clModal").classList.remove("open"); }
+  function salvarCliente(){
+    const nome=document.getElementById("clNome").value.trim();
+    const fone=document.getElementById("clFone").value.trim();
+    if(!nome||!fone){ alert("Preencha nome e WhatsApp."); return; }
+    syncEnderecos();
+    const enderecos=tmpEnderecos.map(a=>a.trim()).filter(Boolean);
+    const clients=load("lm_clients",[]);
+    const c=clients.find(x=>x.fone===editCliFone); if(!c){ fecharCliente(); return; }
+    c.nome=nome; c.fone=fone; c.fone2=document.getElementById("clFone2").value.trim();
+    c.obs=document.getElementById("clObs").value.trim(); c.enderecos=enderecos;
+    save("lm_clients",clients);
+    fecharCliente(); renderClients();
+  }
+
+  // ---------- init ----------
+  function initApp(){ renderCatalog(); renderMenuBuilder(); renderOrders(); renderClients(); }
+  if(sessionStorage.getItem("lm_auth")==="1") initApp();
+</script>
+</body>
+</html>
