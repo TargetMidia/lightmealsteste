@@ -16,6 +16,7 @@
     --radius:20px; --shadow:0 10px 30px rgba(40,15,15,.07);
   }
   *{box-sizing:border-box;margin:0;padding:0}
+  html,body{overflow-x:hidden;max-width:100%}
   body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:96px}
   h1,h2,h3,.serif{font-family:'Fraunces',Georgia,serif}
 
@@ -29,7 +30,19 @@
   .openTag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red-brand)}
   .team-btn{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--border);color:var(--ink-muted);text-decoration:none;font-weight:600;font-size:13px;padding:8px 14px;border-radius:999px;white-space:nowrap;transition:.15s}
   .team-btn:hover{border-color:var(--red-brand);color:var(--red-brand)}
-  @media(max-width:620px){.openTag{display:none}}
+  @media(max-width:620px){
+    .openTag{display:none}
+    .bar{padding:11px 16px;gap:8px}
+    .brand img{height:34px}
+    .team-btn{padding:8px 13px;font-size:12.5px}
+    .hero-in{padding:32px 16px 38px}
+    .hero h1{font-size:32px}
+    .hero .pickup{white-space:normal;align-items:flex-start;line-height:1.35;font-size:13px}
+    .section-label{padding:0 16px;margin-top:26px}
+    .section-label h2{font-size:21px}
+    .grid{padding:0 16px;gap:16px;grid-template-columns:1fr}
+    footer{padding:36px 16px}
+  }
 
   .hero{background:var(--red-brand);color:#fff;position:relative;overflow:hidden}
   .hero::after{content:"";position:absolute;right:-80px;top:-80px;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,.06)}

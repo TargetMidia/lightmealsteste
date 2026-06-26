@@ -80,7 +80,7 @@
   .menu-top .thumb img{width:100%;height:100%;object-fit:cover}
   .menu-top .m-name{flex:1;min-width:0}
   .menu-top .m-name b{font-family:'Fraunces';font-size:16px;font-weight:600}
-  .menu-top .m-name small{color:var(--ink-muted);font-size:12.5px}
+  .menu-top .m-name small{color:var(--ink-muted);font-size:12.5px;display:block;margin-top:2px}
   .switch{position:relative;width:46px;height:26px;flex-shrink:0}
   .switch input{display:none}
   .switch span{position:absolute;inset:0;background:#D9CFC9;border-radius:999px;transition:.2s;cursor:pointer}
@@ -152,6 +152,28 @@
   .photo-prev{width:80px;height:80px;border-radius:14px;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:34px;overflow:hidden;flex-shrink:0;border:1px solid var(--border)}
   .photo-prev img{width:100%;height:100%;object-fit:cover}
   .close{border:none;background:none;font-size:26px;cursor:pointer;color:var(--ink-muted)}
+
+  /* ---- Mobile ---- */
+  @media(max-width:620px){
+    html,body{overflow-x:hidden;max-width:100%}
+    .bar{padding:10px 14px}
+    .bar img{height:32px}
+    .tabs{padding:0 14px;gap:6px}
+    .tab{padding:10px 13px;font-size:13px}
+    main{padding:0 14px}
+    .panel-head h2{font-size:21px}
+    .dish{flex-wrap:wrap}
+    .dish .d-info{flex:1 1 55%}
+    .dish .icon-btn{order:4}
+    .dish .d-prices{order:5;width:100%;justify-content:flex-start;margin-top:8px}
+    .sizes{gap:8px}
+    .size-cell{padding:9px 8px}
+    .order .o-top,.client .c-top{align-items:flex-start}
+    .modal{width:100%}
+  }
+  @media(max-width:380px){
+    .sizes{grid-template-columns:1fr}
+  }
 </style>
 </head>
 <body>
