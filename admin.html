@@ -302,57 +302,44 @@
     </div>
   </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+  // ---- Conexão com o Supabase ----
+  const SB_URL="https://xxdvjxspcwhwzdwalmti.supabase.co";
+  const SB_ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4ZHZqeHNwY3dod3pkd2FsbXRpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0OTg1MDcsImV4cCI6MjA5ODA3NDUwN30.xrfWqIEVBKZbNBkymMKX3IIfL0Ae7eq5yBaFxm9aUfs";
+  const sb=supabase.createClient(SB_URL, SB_ANON);
+  const TEAM_EMAIL="equipe@lightmeals.com";
   const USER="Lightmealsequipe";
-  const PWD="lightmeals2026";
+
   const SIZES=["P","M","G"];
   const brl=v=>"R$ "+Number(v||0).toFixed(2).replace(".",",");
   const todayKey=()=>new Date().toISOString().slice(0,10);
-  const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
-  const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 
-  // normaliza prato antigo (preco único) -> precos por tamanho
-  function normDish(d){
-    if(!d.precos){ const base=d.preco||0; d.precos={P:base,M:base,G:base}; }
-    return d;
-  }
-  function getCatalog(){ return load("lm_catalog",[]).map(normDish); }
+  // estado em memória
+  let CATALOG=[];                          // [{id,nome,desc,img,precos:{P,M,G}}]
+  let today={publicado:false, itens:[]};   // itens:[{dishId,sizes:{P:{preco,estoque},...}}]
+  let CLIENTS=[];
 
-  function seed(){
-    if(!localStorage.getItem("lm_catalog")){
-      save("lm_catalog",[
-        {id:1,nome:"Frango grelhado + legumes",desc:"Peito grelhado, legumes no vapor e arroz integral.",emoji:"🍗",img:null,precos:{P:22.9,M:28.9,G:34.9}},
-        {id:2,nome:"Salmão & purê de mandioquinha",desc:"Salmão ao molho de ervas com purê rústico.",emoji:"🐟",img:null,precos:{P:29.9,M:36.9,G:42.9}},
-        {id:3,nome:"Bowl colorido",desc:"Grão-de-bico, quinoa, abacate e folhas frescas.",emoji:"🥗",img:null,precos:{P:21.9,M:26.9,G:31.9}},
-        {id:4,nome:"Omelete de forno",desc:"Ovos, espinafre, tomate e queijo magro.",emoji:"🍳",img:null,precos:{P:18.9,M:22.9,G:27.9}},
-      ]);
-    }
-  }
-  seed();
-
-  // migração: descarta cardápio do dia em formato antigo (sem tamanhos)
-  (function migrate(){
-    const t=load("lm_today",null);
-    if(t && t.itens && t.itens.some(i=>!i.sizes)) localStorage.removeItem("lm_today");
-    const last=load("lm_last_menu",null);
-    if(last && last.some(i=>!i.sizes)) localStorage.removeItem("lm_last_menu");
-  })();
+  function dataURLtoBlob(durl){const a=durl.split(",");const mime=a[0].match(/:(.*?);/)[1];const b=atob(a[1]);let n=b.length;const u=new Uint8Array(n);while(n--)u[n]=b.charCodeAt(n);return new Blob([u],{type:mime});}
+  function esc(s){return (s||"").replace(/'/g,"\\'");}
 
   // ---------- login ----------
-  function entrar(){
+  async function entrar(){
     const u=(document.getElementById("usr").value||"").trim();
     const p=document.getElementById("pwd").value||"";
-    if(u.toLowerCase()===USER.toLowerCase() && p===PWD){
-      sessionStorage.setItem("lm_auth","1");
-      document.getElementById("login").classList.add("hidden");
-      document.getElementById("app").classList.remove("hidden");
-      initApp();
-    } else alert("Login ou senha incorretos.");
+    const btn=document.querySelector("#login .login-card button");
+    if(u.toLowerCase()!==USER.toLowerCase()){ alert("Login ou senha incorretos."); return; }
+    if(btn){ btn.disabled=true; btn.textContent="Entrando…"; }
+    const {error}=await sb.auth.signInWithPassword({email:TEAM_EMAIL, password:p});
+    if(btn){ btn.disabled=false; btn.textContent="Entrar"; }
+    if(error){ alert("Login ou senha incorretos."); return; }
+    mostrarApp();
   }
-  function sair(){ sessionStorage.removeItem("lm_auth"); location.reload(); }
-  if(sessionStorage.getItem("lm_auth")==="1"){
+  async function sair(){ await sb.auth.signOut(); location.reload(); }
+  function mostrarApp(){
     document.getElementById("login").classList.add("hidden");
     document.getElementById("app").classList.remove("hidden");
+    initApp();
   }
 
   // ---------- tabs ----------
@@ -363,6 +350,22 @@
     if(t==="clientes") renderClients();
   }
 
+  // ---------- carregar dados ----------
+  async function loadCatalog(){
+    const {data}=await sb.from("dishes").select("*").order("id");
+    CATALOG=(data||[]).map(d=>({id:d.id,nome:d.nome,desc:d.descricao||"",img:d.foto_url||null,precos:{P:Number(d.preco_p),M:Number(d.preco_m),G:Number(d.preco_g)}}));
+  }
+  async function loadToday(){
+    const hoje=todayKey();
+    const {data:menu}=await sb.from("daily_menu").select("publicado").eq("data",hoje).maybeSingle();
+    const {data:rows}=await sb.from("daily_items").select("dish_id,tamanho,preco,estoque").eq("data",hoje);
+    const map={};
+    (rows||[]).forEach(r=>{ if(!map[r.dish_id]) map[r.dish_id]={dishId:r.dish_id,sizes:{}}; map[r.dish_id].sizes[r.tamanho]={preco:Number(r.preco),estoque:r.estoque}; });
+    today={publicado: !!(menu&&menu.publicado), itens:Object.values(map)};
+  }
+  function getCatalog(){ return CATALOG; }
+  function findItem(id){ return today.itens.find(i=>i.dishId===id); }
+
   // ---------- catálogo ----------
   let editId=null, tmpImg=null;
   function renderCatalog(){
@@ -370,7 +373,7 @@
     const el=document.getElementById("dishList");
     if(!cat.length){ el.innerHTML=`<div class="empty"><div class="big">🍽️</div>Nenhum prato no catálogo ainda.<br>Clique em “Novo prato”.</div>`; return; }
     el.innerHTML=cat.map(d=>`<div class="dish">
-      <div class="thumb">${d.img?`<img src="${d.img}">`:(d.emoji||"🍽️")}</div>
+      <div class="thumb">${d.img?`<img src="${d.img}">`:"🍽️"}</div>
       <div class="d-info"><b>${d.nome}</b><small>${d.desc||""}</small></div>
       <div class="d-prices">
         <span class="pchip">P <b>${brl(d.precos.P)}</b></span>
@@ -391,7 +394,7 @@
     document.getElementById("prM").value=d?.precos?.M||"";
     document.getElementById("prG").value=d?.precos?.G||"";
     document.getElementById("prFile").value="";
-    document.getElementById("prPrev").innerHTML=d?.img?`<img src="${d.img}">`:(d?.emoji||"🍽️");
+    document.getElementById("prPrev").innerHTML=d?.img?`<img src="${d.img}">`:"🍽️";
     document.getElementById("prModal").classList.add("open");
   }
   function fecharPrato(){ document.getElementById("prModal").classList.remove("open"); }
@@ -399,7 +402,7 @@
     const f=e.target.files[0]; if(!f)return;
     const r=new FileReader();
     r.onload=ev=>{ const im=new Image();
-      im.onload=()=>{ const max=700,sc=Math.min(1,max/im.width);
+      im.onload=()=>{ const max=800,sc=Math.min(1,max/im.width);
         const c=document.createElement("canvas"); c.width=im.width*sc; c.height=im.height*sc;
         c.getContext("2d").drawImage(im,0,0,c.width,c.height);
         tmpImg=c.toDataURL("image/jpeg",0.82);
@@ -407,54 +410,56 @@
       }; im.src=ev.target.result; };
     r.readAsDataURL(f);
   }
-  function salvarPrato(){
+  async function salvarPrato(){
     const nome=document.getElementById("prNome").value.trim();
     const P=parseFloat(document.getElementById("prP").value);
     const M=parseFloat(document.getElementById("prM").value);
     const G=parseFloat(document.getElementById("prG").value);
     if(!nome||isNaN(P)||isNaN(M)||isNaN(G)){ alert("Preencha o nome e os 3 preços (P, M e G)."); return; }
     const desc=document.getElementById("prDesc").value.trim();
-    let cat=getCatalog();
-    if(editId){
-      cat=cat.map(d=>d.id===editId?{...d,nome,desc,precos:{P,M,G},img:tmpImg??d.img}:d);
-    } else {
-      cat.push({id:Date.now(),nome,desc,emoji:"🍽️",img:tmpImg,precos:{P,M,G}});
+    const btn=document.querySelector("#prModal .modal-body > .btn");
+    if(btn){ btn.disabled=true; btn.textContent="Salvando…"; }
+
+    const row={nome,descricao:desc,preco_p:P,preco_m:M,preco_g:G};
+    if(tmpImg){
+      const path=`prato_${Date.now()}.jpg`;
+      const {error:upErr}=await sb.storage.from("fotos").upload(path,dataURLtoBlob(tmpImg),{contentType:"image/jpeg",upsert:true});
+      if(upErr){ alert("Não consegui enviar a foto (salvando sem foto): "+upErr.message); }
+      else { row.foto_url=sb.storage.from("fotos").getPublicUrl(path).data.publicUrl; }
     }
-    save("lm_catalog",cat);
+    let error;
+    if(editId){ ({error}=await sb.from("dishes").update(row).eq("id",editId)); }
+    else { if(!("foto_url" in row)) row.foto_url=null; ({error}=await sb.from("dishes").insert(row)); }
+    if(btn){ btn.disabled=false; btn.textContent="Salvar prato"; }
+    if(error){ alert("Erro ao salvar: "+error.message); return; }
+    await loadCatalog(); await loadToday();
     fecharPrato(); renderCatalog(); renderMenuBuilder();
   }
-  function excluirPrato(id){
+  async function excluirPrato(id){
     if(!confirm("Excluir este prato do catálogo?"))return;
-    save("lm_catalog",getCatalog().filter(d=>d.id!==id));
-    renderCatalog(); renderMenuBuilder();
+    const {error}=await sb.from("dishes").delete().eq("id",id);
+    if(error){ alert("Erro ao excluir: "+error.message); return; }
+    await loadCatalog(); await loadToday(); renderCatalog(); renderMenuBuilder();
   }
 
-  // ---------- cardápio de hoje ----------
-  // estrutura: lm_today = {data, publicado, itens:[{dishId, sizes:{P:{preco,estoque}, M:{...}, G:{...}}}]}
-  function getToday(){ return load("lm_today",{data:todayKey(),publicado:false,itens:[]}); }
-  function findItem(today,id){ return today.itens.find(i=>i.dishId===id); }
-
+  // ---------- cardápio de hoje (rascunho em memória; salva ao Publicar) ----------
   function renderMenuBuilder(){
-    const cat=getCatalog(), today=getToday();
+    const cat=getCatalog();
     document.getElementById("hojeDate").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
     const st=document.getElementById("todayStatus");
-    const pub=today.publicado && today.data===todayKey() && today.itens.length;
+    const pub=today.publicado && today.itens.length;
     st.innerHTML= pub
       ? `<div class="today-info pub">✅ Cardápio de hoje publicado e visível na vitrine (${today.itens.length} pratos).</div>`
       : `<div class="today-info">📌 Monte o cardápio: ligue os pratos, escolha os tamanhos (P/M/G) com quantidade e preço, depois <b>Publicar</b>.</div>`;
-
     const el=document.getElementById("menuBuilder");
     if(!cat.length){ el.innerHTML=`<div class="empty"><div class="big">🍽️</div>Cadastre pratos no catálogo primeiro.</div>`; updateSummary(); return; }
-
     el.innerHTML=cat.map(d=>{
-      const it=findItem(today,d.id); const on=!!it;
+      const it=findItem(d.id); const on=!!it;
       const sizesHTML=SIZES.map(S=>{
         const sz=it?.sizes?.[S]; const active=!!sz;
-        return `<div class="size-cell ${active?'':'dim'}" id="sc-${d.id}-${S}">
-          <div class="size-head">
-            <div class="lbl">${S}<small>tamanho</small></div>
-            <input type="checkbox" class="chk" ${active?'checked':''} ${on?'':'disabled'} onchange="toggleSize(${d.id},'${S}',this.checked)">
-          </div>
+        return `<div class="size-cell ${active?'':'dim'}">
+          <div class="size-head"><div class="lbl">${S}<small>tamanho</small></div>
+            <input type="checkbox" class="chk" ${active?'checked':''} ${on?'':'disabled'} onchange="toggleSize(${d.id},'${S}',this.checked)"></div>
           <div class="mini"><label>Quantidade</label>
             <input type="number" min="0" value="${sz?.estoque??10}" ${active?'':'disabled'} onchange="setSize(${d.id},'${S}','estoque',this.value)"></div>
           <div class="mini"><label>Preço</label>
@@ -464,7 +469,7 @@
       return `<div class="menu-card ${on?'':'off'}">
         <div class="menu-top">
           <label class="switch"><input type="checkbox" ${on?'checked':''} onchange="toggleDish(${d.id},this.checked)"><span></span></label>
-          <div class="thumb">${d.img?`<img src="${d.img}">`:(d.emoji||"🍽️")}</div>
+          <div class="thumb">${d.img?`<img src="${d.img}">`:"🍽️"}</div>
           <div class="m-name"><b>${d.nome}</b><small>${on?'no cardápio de hoje':'fora do cardápio'}</small></div>
         </div>
         ${on?`<div class="sizes">${sizesHTML}</div>`:''}
@@ -472,90 +477,92 @@
     }).join("");
     updateSummary();
   }
-
   function toggleDish(id,on){
-    const d=getCatalog().find(x=>x.id===id); const today=getToday();
-    if(on){
-      if(!findItem(today,id)){
-        // por padrão ativa os 3 tamanhos com qtd 10 e preço do catálogo
-        const sizes={}; SIZES.forEach(S=>sizes[S]={preco:d.precos[S],estoque:10});
-        today.itens.push({dishId:id,sizes});
-      }
-    } else {
-      today.itens=today.itens.filter(i=>i.dishId!==id);
-    }
-    today.data=todayKey(); save("lm_today",today); renderMenuBuilder();
+    const d=getCatalog().find(x=>x.id===id);
+    if(on){ if(!findItem(id)){ const sizes={}; SIZES.forEach(S=>sizes[S]={preco:d.precos[S],estoque:10}); today.itens.push({dishId:id,sizes}); } }
+    else { today.itens=today.itens.filter(i=>i.dishId!==id); }
+    renderMenuBuilder();
   }
   function toggleSize(id,S,on){
-    const d=getCatalog().find(x=>x.id===id); const today=getToday(); const it=findItem(today,id); if(!it)return;
-    if(on){ it.sizes[S]={preco:d.precos[S],estoque:10}; }
-    else { delete it.sizes[S]; }
-    today.data=todayKey(); save("lm_today",today); renderMenuBuilder();
+    const d=getCatalog().find(x=>x.id===id); const it=findItem(id); if(!it)return;
+    if(on){ it.sizes[S]={preco:d.precos[S],estoque:10}; } else { delete it.sizes[S]; }
+    renderMenuBuilder();
   }
   function setSize(id,S,field,val){
-    const today=getToday(); const it=findItem(today,id); if(!it||!it.sizes[S])return;
+    const it=findItem(id); if(!it||!it.sizes[S])return;
     it.sizes[S][field]= field==="estoque"?parseInt(val||0):parseFloat(val||0);
-    save("lm_today",today);
   }
-  function updateSummary(){
-    const n=getToday().itens.length;
-    document.getElementById("menuSummary").textContent=`${n} prato${n===1?'':'s'}`;
-  }
-  function publicar(){
-    const today=getToday();
+  function updateSummary(){ const n=today.itens.length; document.getElementById("menuSummary").textContent=`${n} prato${n===1?'':'s'}`; }
+
+  async function publicar(){
     if(!today.itens.length){ alert("Selecione ao menos 1 prato para hoje."); return; }
-    // valida: cada prato precisa de ao menos 1 tamanho
     for(const it of today.itens){ if(!Object.keys(it.sizes||{}).length){ alert("Cada prato precisa de ao menos 1 tamanho ativo."); return; } }
-    save("lm_last_menu",today.itens);
-    today.publicado=true; today.data=todayKey(); save("lm_today",today);
-    renderMenuBuilder();
-    alert("✅ Cardápio publicado! Já está visível na vitrine para os clientes.");
+    const hoje=todayKey();
+    const btn=document.querySelector(".publish-bar .btn.green");
+    if(btn){ btn.disabled=true; btn.textContent="Publicando…"; }
+    let err;
+    ({error:err}=await sb.from("daily_menu").upsert({data:hoje,publicado:true,atualizado_em:new Date().toISOString()}));
+    if(!err) ({error:err}=await sb.from("daily_items").delete().eq("data",hoje));
+    if(!err){
+      const rows=[];
+      today.itens.forEach(it=>Object.keys(it.sizes).forEach(S=>{const sz=it.sizes[S];rows.push({data:hoje,dish_id:it.dishId,tamanho:S,preco:sz.preco,estoque:sz.estoque});}));
+      if(rows.length) ({error:err}=await sb.from("daily_items").insert(rows));
+    }
+    if(btn){ btn.disabled=false; btn.textContent="✓ Publicar cardápio"; }
+    if(err){ alert("Erro ao publicar: "+err.message); return; }
+    today.publicado=true; renderMenuBuilder();
+    alert("✅ Cardápio publicado! Já está visível na vitrine para todos os clientes, em qualquer aparelho.");
   }
-  function duplicarOntem(){
-    const last=load("lm_last_menu",null);
-    if(!last||!last.length){ alert("Não há cardápio anterior salvo ainda. Publique um para poder duplicar depois."); return; }
-    const cat=getCatalog();
-    const itens=last.filter(i=>cat.find(d=>d.id===i.dishId)).map(i=>JSON.parse(JSON.stringify(i)));
-    save("lm_today",{data:todayKey(),publicado:false,itens});
+  async function duplicarOntem(){
+    const hoje=todayKey();
+    const {data:menus}=await sb.from("daily_menu").select("data").lt("data",hoje).eq("publicado",true).order("data",{ascending:false}).limit(1);
+    if(!menus||!menus.length){ alert("Não há cardápio anterior publicado ainda. Publique um para poder duplicar depois."); return; }
+    const {data:rows}=await sb.from("daily_items").select("dish_id,tamanho,preco,estoque").eq("data",menus[0].data);
+    const map={};
+    (rows||[]).forEach(r=>{ if(!map[r.dish_id])map[r.dish_id]={dishId:r.dish_id,sizes:{}}; map[r.dish_id].sizes[r.tamanho]={preco:Number(r.preco),estoque:r.estoque}; });
+    today={publicado:false, itens:Object.values(map).filter(it=>CATALOG.find(d=>d.id===it.dishId))};
     renderMenuBuilder();
-    alert("📋 Cardápio anterior carregado. Ajuste as quantidades e publique.");
+    alert("📋 Cardápio anterior carregado. Ajuste as quantidades e clique em Publicar.");
   }
 
   // ---------- pedidos ----------
-  function renderOrders(){
-    const orders=load("lm_orders",[]);
+  async function renderOrders(){
+    const {data}=await sb.from("orders").select("*").order("criado_em",{ascending:false});
+    const orders=data||[];
     document.getElementById("ordCount").textContent=orders.length;
     const el=document.getElementById("orderList");
-    if(!orders.length){ el.innerHTML=`<div class="empty"><div class="big">🛒</div>Nenhum pedido ainda.<br>Os pedidos da vitrine aparecem aqui.</div>`; return; }
-    el.innerHTML=orders.slice().reverse().map(o=>`<div class="order">
+    if(!orders.length){ el.innerHTML=`<div class="empty"><div class="big">🛒</div>Nenhum pedido ainda.<br>Os pedidos da vitrine aparecem aqui na hora.</div>`; return; }
+    el.innerHTML=orders.map(o=>`<div class="order">
       <div class="o-top">
-        <span class="o-num">Pedido #${o.numero} · ${o.nome}</span>
+        <span class="o-num">Pedido #${o.numero} · ${o.cliente_nome}</span>
         <span class="tag ${o.tipo}">${o.tipo==='entrega'?'🛵 Entrega':'🏠 Retirada'}</span>
       </div>
-      <div class="o-items">${o.itens.map(i=>`${i.qtd}× ${i.nome} <b>(${i.tamanho})</b>`).join(" · ")}</div>
-      <div class="o-items">${o.tipo==='entrega'?('📍 '+(o.endereco||'')):('🕘 '+(o.horario||''))} · 📱 ${o.fone}</div>
+      <div class="o-items">${(o.itens||[]).map(i=>`${i.qtd}× ${i.nome} <b>(${i.tamanho})</b>`).join(" · ")}</div>
+      <div class="o-items">${o.tipo==='entrega'?('📍 '+(o.endereco||'')):('🕘 '+(o.horario||''))} · 📱 ${o.cliente_fone}</div>
       <div class="o-foot"><span style="color:var(--ink-muted);font-size:13px">${o.tipo==='entrega'?'+ frete a combinar':''}</span><span class="o-total">${brl(o.total)}</span></div>
     </div>`).join("");
   }
-  function limparPedidos(){ if(confirm("Limpar todos os pedidos da lista?")){ save("lm_orders",[]); renderOrders(); } }
+  async function limparPedidos(){ if(!confirm("Limpar todos os pedidos da lista?"))return; await sb.from("orders").delete().gte("id",0); renderOrders(); }
 
   // ---------- clientes ----------
-  function renderClients(){
-    const clients=load("lm_clients",[]).slice().sort((a,b)=>(b.ultimoPedido||0)-(a.ultimoPedido||0));
-    document.getElementById("cliCount").textContent=clients.length;
+  async function renderClients(){
+    const {data}=await sb.from("clients").select("*").order("ultimo_pedido",{ascending:false,nullsFirst:false});
+    CLIENTS=data||[];
+    document.getElementById("cliCount").textContent=CLIENTS.length;
     const el=document.getElementById("clientList");
-    if(!clients.length){ el.innerHTML=`<div class="empty"><div class="big">👥</div>Nenhum cliente ainda.<br>Eles são cadastrados sozinhos quando fazem um pedido.</div>`; return; }
-    el.innerHTML=clients.map(c=>{
-      const ult=c.ultimoPedido?new Date(c.ultimoPedido).toLocaleDateString("pt-BR"):"—";
-      const addr=(c.enderecos&&c.enderecos.length)
-        ? `<div class="c-addr"><b>📍 Endereços de entrega</b>${c.enderecos.map(a=>`<div>${a}</div>`).join("")}</div>`
+    if(!CLIENTS.length){ el.innerHTML=`<div class="empty"><div class="big">👥</div>Nenhum cliente ainda.<br>Eles são cadastrados sozinhos quando fazem um pedido.</div>`; return; }
+    el.innerHTML=CLIENTS.map(c=>{
+      const ult=c.ultimo_pedido?new Date(c.ultimo_pedido).toLocaleDateString("pt-BR"):"—";
+      const ends=Array.isArray(c.enderecos)?c.enderecos:[];
+      const addr=ends.length
+        ? `<div class="c-addr"><b>📍 Endereços de entrega</b>${ends.map(a=>`<div>${a}</div>`).join("")}</div>`
         : `<div class="c-line" style="color:var(--ink-muted)">🏠 Só retirada (sem endereço cadastrado)</div>`;
       return `<div class="client">
         <div class="c-top">
           <span class="c-name">${c.nome}</span>
           <div style="display:flex;align-items:center;gap:8px">
             <span class="c-badge">${c.pedidos} pedido${c.pedidos===1?'':'s'}</span>
-            <button class="icon-btn" title="Editar cliente" onclick="editarCliente('${(c.fone||'').replace(/'/g,"\\'")}')">✏️</button>
+            <button class="icon-btn" title="Editar cliente" onclick="editarCliente('${esc(c.fone)}')">✏️</button>
           </div>
         </div>
         <div class="c-line">📱 ${c.fone}${c.fone2?` · ☎️ ${c.fone2}`:''}</div>
@@ -565,13 +572,13 @@
       </div>`;
     }).join("");
   }
-  function limparClientes(){ if(confirm("Limpar toda a lista de clientes? (não apaga os pedidos)")){ save("lm_clients",[]); renderClients(); } }
+  async function limparClientes(){ if(!confirm("Limpar toda a lista de clientes? (não apaga os pedidos)"))return; await sb.from("clients").delete().neq("fone",""); renderClients(); }
 
   // ---------- editar cliente ----------
   let editCliFone=null, tmpEnderecos=[];
   function editarCliente(fone){
-    const c=load("lm_clients",[]).find(x=>x.fone===fone); if(!c)return;
-    editCliFone=fone; tmpEnderecos=(c.enderecos||[]).slice();
+    const c=CLIENTS.find(x=>x.fone===fone); if(!c)return;
+    editCliFone=fone; tmpEnderecos=(Array.isArray(c.enderecos)?c.enderecos:[]).slice();
     document.getElementById("clNome").value=c.nome||"";
     document.getElementById("clFone").value=c.fone||"";
     document.getElementById("clFone2").value=c.fone2||"";
@@ -589,23 +596,39 @@
   function removeEndereco(i){ syncEnderecos(); tmpEnderecos.splice(i,1); renderEnderecoRows(); }
   function syncEnderecos(){ tmpEnderecos=Array.from(document.querySelectorAll("#clEnderecos .addr-row input")).map(x=>x.value); }
   function fecharCliente(){ document.getElementById("clModal").classList.remove("open"); }
-  function salvarCliente(){
+  async function salvarCliente(){
     const nome=document.getElementById("clNome").value.trim();
     const fone=document.getElementById("clFone").value.trim();
     if(!nome||!fone){ alert("Preencha nome e WhatsApp."); return; }
     syncEnderecos();
     const enderecos=tmpEnderecos.map(a=>a.trim()).filter(Boolean);
-    const clients=load("lm_clients",[]);
-    const c=clients.find(x=>x.fone===editCliFone); if(!c){ fecharCliente(); return; }
-    c.nome=nome; c.fone=fone; c.fone2=document.getElementById("clFone2").value.trim();
-    c.obs=document.getElementById("clObs").value.trim(); c.enderecos=enderecos;
-    save("lm_clients",clients);
+    const upd={nome,fone,fone2:document.getElementById("clFone2").value.trim(),obs:document.getElementById("clObs").value.trim(),enderecos};
+    const {error}=await sb.from("clients").update(upd).eq("fone",editCliFone);
+    if(error){ alert("Erro ao salvar cliente: "+error.message); return; }
     fecharCliente(); renderClients();
   }
 
+  // ---------- pedidos em tempo real ----------
+  let ordSub=null;
+  function subscribeOrders(){
+    if(ordSub) return;
+    ordSub=sb.channel("orders-rt")
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"orders"},()=>renderOrders())
+      .subscribe();
+  }
+
   // ---------- init ----------
-  function initApp(){ renderCatalog(); renderMenuBuilder(); renderOrders(); renderClients(); }
-  if(sessionStorage.getItem("lm_auth")==="1") initApp();
+  async function initApp(){
+    await loadCatalog();
+    await loadToday();
+    renderCatalog(); renderMenuBuilder(); renderOrders(); renderClients();
+    subscribeOrders();
+  }
+  (async function(){
+    const {data}=await sb.auth.getSession();
+    if(data && data.session) mostrarApp();
+  })();
+
 </script>
 </body>
 </html>
